@@ -8,20 +8,25 @@ services:
       - ENV=development
       - PORT=8000
       - LLM_PROVIDER=openai
+      - EMBEDDING_PROVIDER=openai
+      - SUMOPOD_API_KEY=${SUMOPOD_API_KEY:-sk-TmOImxEYGencx4thRBl15Q}
+      - SUMOPOD_API_BASE=https://ai.sumopod.com/v1
+      - SUMOPOD_MODEL=deepseek-v4-pro
       - OPENAI_API_KEY=${NINEROUTER_API_KEY}
       - OPENAI_API_BASE=http://host.docker.internal:20128/v1
       - LLM_MODEL=ag/gemini-3-flash
-      - EMBEDDING_PROVIDER=openai
       - OPENAI_EMBEDDING_MODEL=sumopod/text-embedding-3-small
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=redis://redis:6380
       - CHROMADB_PERSIST_DIR=/app/chroma_data
       - DATABASE_URL=sqlite:///./isalmu.db
+      - DATA_DIR=/app/data
       - SECRET_KEY=${SECRET_KEY}
-      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173
+      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:1118
       - ALLOWED_HOSTS=localhost,127.0.0.1,host.docker.internal,backend
     volumes:
+      - ./backend:/app
       - ./backend/chroma_data:/app/chroma_data
-      - ./backend/data:/app/data
+      - ./data:/app/data
     depends_on:
       - redis
     networks:
@@ -33,7 +38,7 @@ services:
     image: redis:7-alpine
     container_name: isalmu_redis
     ports:
-      - "6379:6379"
+      - "6380:6379"
     volumes:
       - redis_data:/data
     networks:

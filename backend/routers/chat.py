@@ -80,6 +80,11 @@ async def chat_stream(
                                 "role": m.role,
                                 "content": m.content
                             })
+                        logger.info(f"Loaded {len(history_messages)} history messages for chat {request.chat_id}")
+                    else:
+                        logger.warning(f"Chat {request.chat_id} not found for user {current_user.id}")
+                else:
+                    logger.info("New chat, no history to load")
             except Exception as hist_err:
                 logger.error(f"Gagal load history: {hist_err}")
             finally:
@@ -125,14 +130,28 @@ async def chat_stream(
                 modifier=low_conf_modifier
             )
 
-            # Build messages array with history
+            # Build history string for explicit context
+            history_str = ""
+            if history_messages:
+                history_str = "\n\n--- RIWAYAT PERCAKAPAN SEBELUMNYA ---\n"
+                for h in history_messages[-10:]:
+                    prefix = "User" if h["role"] == "user" else "Asisten"
+                    content_preview = h["content"][:500] + ("..." if len(h["content"]) > 500 else "")
+                    history_str += f"\n{prefix}: {content_preview}\n"
+                history_str += "\n--- AKHIR RIWAYAT ---\n"
+
+            full_system = f"{system_prompt}\n\n[KONTEKS]\n{context}\n[END KONTEKS]{history_str}"
+
             messages: List[Dict[str, Any]] = [
-                {"role": "system", "content": system_prompt},
-                {"role": "system", "content": f"[KONTEKS]\n{context}\n[END KONTEKS]"}
+                {"role": "system", "content": full_system}
             ]
 
             for hist_msg in history_messages:
-                messages.append(hist_msg)
+                content = hist_msg["content"]
+                if hist_msg["role"] == "user":
+                    messages.append({"role": "user", "content": content})
+                else:
+                    messages.append({"role": "assistant", "content": content})
 
             messages.append({"role": "user", "content": request.message})
 

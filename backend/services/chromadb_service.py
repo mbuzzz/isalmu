@@ -27,11 +27,8 @@ class ChromaDBRetriever:
         persona: str = "Life & Rules",
         collection_name: str = "tarjih_hpt_v1",
         top_k: int = 6,
-        similarity_threshold: float = 0.5
+        similarity_threshold: float = 0.25
     ) -> Tuple[List[Dict], float]:
-        """
-        Retrieve top-k chunks from ChromaDB using local embedding.
-        """
         try:
             collection = self.client.get_collection(name=collection_name, embedding_function=self.embedder.ef)
         except Exception as e:
@@ -42,7 +39,7 @@ class ChromaDBRetriever:
 
         results = collection.query(
             query_texts=[query],
-            n_results=top_k,
+            n_results=top_k * 2,
             where=query_filter if query_filter else None,
             include=["metadatas", "documents", "distances"]
         )
@@ -57,9 +54,34 @@ class ChromaDBRetriever:
 
             for i, (doc, meta, dist) in enumerate(zip(docs, metadatas, distances)):
                 similarity = 1.0 - float(dist)
-                similarity = max(0.0, min(1.0, similarity))
+                chunks.append({
+                    "rank": i + 1,
+                    "similarity_score": round(similarity, 4),
+                    "chunk_id": meta.get("id") if meta else f"chunk_{i}",
+                    "text": doc,
+                    "metadata": meta or {},
+                    "source_type": meta.get("source_type") if meta else "HPT",
+                    "jilid": meta.get("jilid") if meta else "",
+                    "page": meta.get("page") if meta else "",
+                    "section": meta.get("section") if meta else "",
+                    "url": meta.get("doc_url") if meta else ""
+                })
+                similarities.append(similarity)
 
-                if similarity >= similarity_threshold:
+        # Fallback: if persona filter returned nothing, retry without filter
+        if not chunks and query_filter:
+            logger.info(f"No results with persona filter '{persona}', retrying without filter...")
+            results = collection.query(
+                query_texts=[query],
+                n_results=top_k * 2,
+                include=["metadatas", "documents", "distances"]
+            )
+            if results and results["documents"] and len(results["documents"]) > 0:
+                docs = results["documents"][0]
+                metadatas = results["metadatas"][0]
+                distances = results["distances"][0]
+                for i, (doc, meta, dist) in enumerate(zip(docs, metadatas, distances)):
+                    similarity = 1.0 - float(dist)
                     chunks.append({
                         "rank": i + 1,
                         "similarity_score": round(similarity, 4),

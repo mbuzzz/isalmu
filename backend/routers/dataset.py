@@ -8,7 +8,11 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/dataset", tags=["dataset"])
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data')
+_base = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA_DIR = os.getenv("DATA_DIR",
+    os.path.join(_base, 'data') if os.path.isdir(os.path.join(_base, 'data'))
+    else '/app/data'
+)
 DATASET_DIR = os.path.join(DATA_DIR, 'dataset')
 HADITS_DIR = os.path.join(DATA_DIR, 'hadits json')
 
