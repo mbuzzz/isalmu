@@ -35,7 +35,12 @@ function App() {
     if (currentPath.startsWith('#/share/')) {
       return <ShareChat />;
     }
-    return <ChatInterface />;
+    
+    // Check if it's a specific chat route
+    const chatMatch = currentPath.match(/^#\/c\/(.+)$/);
+    const chatId = chatMatch ? chatMatch[1] : null;
+    
+    return <ChatInterface initialChatId={chatId} />;
   };
 
   return (

@@ -37,7 +37,7 @@ function CopyButton({ text }) {
   );
 }
 
-export default function ChatInterface() {
+export default function ChatInterface({ initialChatId }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -77,6 +77,19 @@ export default function ChatInterface() {
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
+
+  useEffect(() => {
+    if (initialChatId && initialChatId !== currentChatId && isAuthenticated) {
+      loadChat(initialChatId);
+    } else if (!initialChatId && currentChatId) {
+      // If URL is #/ but we have a chat loaded, clear it
+      setCurrentChatId(null);
+      setMessages([{
+        id: 'welcome', role: 'assistant', citations: [], meta: null, truncated: false,
+        text: 'Percakapan baru dimulai. Ada yang bisa saya bantu?'
+      }]);
+    }
+  }, [initialChatId, isAuthenticated]);
 
   useEffect(() => {
     const isDark = document.body.classList.contains('dark');
@@ -120,6 +133,7 @@ export default function ChatInterface() {
       if (res.ok) {
         const data = await res.json();
         setCurrentChatId(data.id);
+        window.location.hash = `#/c/${data.id}`;
         setSelectedPersona(data.persona || 'Life & Rules');
         setMessages(data.messages.map(m => ({
           id: m.id, role: m.role, text: m.content, citations: m.citations, truncated: false
@@ -144,7 +158,9 @@ export default function ChatInterface() {
       });
       if (res.ok) {
         setChatHistory(prev => prev.filter(c => c.id !== id));
-        if(currentChatId === id) startNewChat();
+        if(currentChatId === id) {
+          window.location.hash = '#/';
+        }
       }
     } catch (e) {
       console.error("Gagal hapus chat:", e);
@@ -213,14 +229,7 @@ export default function ChatInterface() {
   };
 
   const startNewChat = () => {
-    setCurrentChatId(null);
-    setShareLink('');
-    setMessages([
-      {
-        id: 'welcome', role: 'assistant', citations: [], meta: null, truncated: false,
-        text: 'Percakapan baru dimulai. Ada yang bisa saya bantu?'
-      }
-    ]);
+    window.location.hash = '#/';
     if(window.innerWidth < 768) setSidebarOpen(false);
   };
 
@@ -388,6 +397,7 @@ export default function ChatInterface() {
                 }
                 if(parsed.chat_id && parsed.chat_id !== currentChatId) {
                    setCurrentChatId(parsed.chat_id);
+                   window.location.hash = `#/c/${parsed.chat_id}`;
                    fetchHistory(token);
                 }
               }

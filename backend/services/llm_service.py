@@ -67,10 +67,10 @@ class LLMService:
         max_output_tokens: int = 100000
     ) -> AsyncGenerator[str, None]:
         providers = []
-        if self.sumopod_client:
-            providers.append((self.sumopod_client, self.sumopod_model, "Sumopod"))
         if self.ninerouter_client:
             providers.append((self.ninerouter_client, self.ninerouter_model, "9router"))
+        if self.sumopod_client:
+            providers.append((self.sumopod_client, self.sumopod_model, "Sumopod"))
 
         if not providers:
             mock = (
